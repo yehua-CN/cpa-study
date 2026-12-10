@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { chapters, topics } from '../lib/data'
+import { chapters, topics, sectionLead } from '../lib/data'
 import { state, dueList, wrongList } from '../lib/store'
 import { navigate } from '../lib/router'
 import DiagramMap from '../components/DiagramMap.vue'
@@ -87,6 +87,7 @@ function chapDone(cid: string) {
         <span style="flex: 1; text-align: left">{{ sec.name }}</span>
         <span class="tiny">{{ sec.cards.length }}</span>
       </button>
+      <div v-if="isOpen(ch.id + si) && sectionLead(sec.name)" class="sec-lead">{{ sectionLead(sec.name) }}</div>
       <div v-if="isOpen(ch.id + si)" class="cards-list">
         <button
           v-for="(c, i) in sec.cards"

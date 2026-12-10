@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { route, navigate } from '../lib/router'
-import { cardById, cards, linkedCards } from '../lib/data'
+import { cardById, cards, linkedCards, sectionLead } from '../lib/data'
 import { markLearned, state } from '../lib/store'
 import QuestionBlock from '../components/QuestionBlock.vue'
 import type { TeachKind } from '../lib/types'
@@ -15,6 +15,7 @@ const idx = computed(() => ordered.value.findIndex((c) => c.id === id.value))
 const prev = computed(() => (idx.value > 0 ? ordered.value[idx.value - 1] : null))
 const next = computed(() => (idx.value >= 0 && idx.value < ordered.value.length - 1 ? ordered.value[idx.value + 1] : null))
 const links = computed(() => (card.value ? linkedCards(card.value) : []))
+const secLead = computed(() => (card.value ? sectionLead(card.value.section) : ''))
 
 onMounted(() => {
   if (card.value) markLearned(card.value.id)
@@ -27,6 +28,7 @@ onMounted(() => {
   <template v-else>
     <div class="card-head">
       <div class="crumb">{{ card.chapter }} · {{ card.section }}</div>
+      <div v-if="secLead" class="sec-lead" style="margin-top: 6px">{{ secLead }}</div>
       <h1 class="h1">{{ card.title }}</h1>
       <div class="chips">
         <span v-for="t in card.tags" :key="t" class="chip">{{ t }}</span>

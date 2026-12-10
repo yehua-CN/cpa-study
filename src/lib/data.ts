@@ -129,3 +129,22 @@ export const topics: Topic[] = [
 export function linkedCards(c: Card): Card[] {
   return c.links.map((id) => cardById.get(id)).filter(Boolean) as Card[]
 }
+
+const metaMods = import.meta.glob('../../content/meta/*.json', { eager: true })
+const metas: Record<string, { chapterLead?: string; sections?: { name: string; lead: string }[] }> = {}
+for (const [path, mod] of Object.entries(metaMods)) {
+  const id = path.match(/meta\/(ch\d+)\.json/)?.[1]
+  if (id) metas[id] = (mod as any).default || (mod as any)
+}
+
+export function chapterLead(chapterId: string): string {
+  return metas[chapterId]?.chapterLead || ''
+}
+
+export function sectionLead(sectionName: string): string {
+  for (const m of Object.values(metas)) {
+    const hit = m.sections?.find((s) => s.name === sectionName)
+    if (hit) return hit.lead || ''
+  }
+  return ''
+}

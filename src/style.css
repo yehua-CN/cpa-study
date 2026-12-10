@@ -395,3 +395,15 @@ mark.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); color:
 .tc.plain .tc-tag { background: var(--accent); color: #fff; }
 .tc.case { background: var(--panel-2); border-left-color: #8b5cf6; }
 .tc.case .tc-tag { background: #8b5cf6; color: #fff; }
+
+/* 本章/本节主线 */
+.sec-lead {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
+  background: var(--panel-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 11px;
+  margin: 8px 0 6px;
+}
