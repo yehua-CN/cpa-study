@@ -42,6 +42,25 @@ export interface Example {
   answer?: string
 }
 
+export interface FigZone { from: number; to: number; label: string; color: string }
+export interface FigDot { pct: number; label: string }
+export interface FigItem { label: string; sub: string }
+export interface FigRow { from: string; to: string; label: string; sub: string }
+
+/** 数据驱动的图：数字存在卡片里，渲染时算坐标，改数字图跟着变 */
+export interface FigSpec {
+  type: 'axis' | 'ledger' | 'matrix'
+  title: string
+  subtitle?: string
+  center?: string
+  zones?: FigZone[]
+  dots?: FigDot[]
+  ticks?: number[]
+  items?: FigItem[]
+  rows?: FigRow[]
+  notes?: string[]
+}
+
 export interface Card {
   id: string
   chapter: string
@@ -54,6 +73,7 @@ export interface Card {
   links: string[]
   /** 三色讲解：先结论、再易混、再易错步骤 */
   teach?: Teach[]
+  fig?: FigSpec
   examples: Example[]
   quiz: Quiz[]
 }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { route, navigate } from '../lib/router'
-import { cardById, cards, linkedCards, sectionLead } from '../lib/data'
+import { cardById, cards, linkedCards, sectionLead, flowRoutes, cardTitle } from '../lib/data'
+import CardFigure from '../components/CardFigure.vue'
 import { markLearned, state } from '../lib/store'
 import QuestionBlock from '../components/QuestionBlock.vue'
 import type { TeachKind } from '../lib/types'
@@ -15,6 +16,8 @@ const idx = computed(() => ordered.value.findIndex((c) => c.id === id.value))
 const prev = computed(() => (idx.value > 0 ? ordered.value[idx.value - 1] : null))
 const next = computed(() => (idx.value >= 0 && idx.value < ordered.value.length - 1 ? ordered.value[idx.value + 1] : null))
 const links = computed(() => (card.value ? linkedCards(card.value) : []))
+const chapterId = computed(() => (card.value ? card.value.id.split('-')[0] : ''))
+const routes = computed(() => (card.value ? flowRoutes(chapterId.value).filter((r) => r.cards.includes(card.value!.id)) : []))
 const secLead = computed(() => (card.value ? sectionLead(card.value.section) : ''))
 
 onMounted(() => {
@@ -36,6 +39,20 @@ onMounted(() => {
       </div>
     </div>
 
+    <section v-if="routes.length" class="block">
+      <div class="block-title">学习路线 <span class="tiny">前置 → 后续，点卡片直接跳</span></div>
+      <div v-for="r in routes" :key="r.id" class="flow">
+        <div class="flow-t">{{ r.title }}</div>
+        <div class="flow-l">
+          <div v-for="(cid, i) in r.cards" :key="cid" class="flow-step" :class="{ on: cid === card.id }">
+            <span class="flow-num">{{ i + 1 }}</span>
+            <button class="flow-name" @click="navigate('/card/' + cid)">{{ cardTitle(cid) }}</button>
+            <span v-if="cid === card.id" class="flow-here">你在这里</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="block">
       <div class="block-title">判断树</div>
       <ol class="judge">
@@ -51,6 +68,11 @@ onMounted(() => {
           <span class="tc-txt">{{ x.t }}</span>
         </div>
       </div>
+    </section>
+
+    <section v-if="card.fig" class="block">
+      <div class="block-title">图解 <span class="tiny">数字与卡片同源</span></div>
+      <div class="fig"><CardFigure :spec="card.fig" /></div>
     </section>
 
     <section v-if="card.entry.length" class="block">

@@ -407,3 +407,42 @@ mark.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); color:
   padding: 8px 11px;
   margin: 8px 0 6px;
 }
+
+/* 学习路线（前置 → 后续） */
+.flow { margin: 6px 0 10px; }
+.flow-t { font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+.flow-c { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.flow-n {
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  max-width: 100%;
+  text-align: left;
+}
+.flow-n.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.flow-n:disabled { opacity: .45; }
+.arrow { color: var(--sub); font-size: 12px; }
+
+/* 图解 */
+.fig { padding: 10px 8px; }
+.fig svg { width: 100%; height: auto; display: block; }
+
+/* 学习路线（竖排步骤，手机友好） */
+.flow { margin: 8px 0 12px; }
+.flow-t { font-size: 12px; font-weight: 700; color: var(--sub); margin: 0 0 6px; }
+.flow-l { margin: 0 0 0 9px; padding-left: 14px; border-left: 2px solid var(--line); }
+.flow-step { display: flex; align-items: center; gap: 8px; padding: 5px 0; position: relative; }
+.flow-num {
+  position: absolute; left: -25px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--panel-2); color: var(--sub); font-size: 10.5px; font-weight: 700;
+  display: grid; place-items: center; border: 2px solid var(--panel);
+}
+.flow-step.on .flow-num { background: var(--accent); color: #fff; }
+.flow-name { font-size: 13.5px; text-align: left; padding: 0; background: none; border: 0; color: var(--text); }
+.flow-step.on .flow-name { color: var(--accent); font-weight: 700; }
+.flow-here { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.flow-here { white-space: nowrap; flex: none; }
+.flow-name { line-height: 1.5; }

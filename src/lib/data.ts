@@ -117,24 +117,22 @@ function snippetOf(c: Card, term: string): string {
   return text.length > 90 ? text.slice(0, 90) + '…' : text
 }
 
-export const topics: Topic[] = [
-  {
-    id: 'fa-lifecycle',
-    title: '固定资产全流程',
-    desc: '一条业务链从确认、入账到处置，综合题按这个顺序出。',
-    cards: cards.filter((c) => c.id.startsWith('ch03')).map((c) => c.id),
-  },
-]
-
-export function linkedCards(c: Card): Card[] {
-  return c.links.map((id) => cardById.get(id)).filter(Boolean) as Card[]
-}
-
 const metaMods = import.meta.glob('../../content/meta/*.json', { eager: true })
 const metas: Record<string, { chapterLead?: string; sections?: { name: string; lead: string }[] }> = {}
 for (const [path, mod] of Object.entries(metaMods)) {
   const id = path.match(/meta\/(ch\d+)\.json/)?.[1]
   if (id) metas[id] = (mod as any).default || (mod as any)
+}
+
+export const topics: Topic[] = chapters.map((ch) => ({
+  id: 'topic-' + ch.id,
+  title: ch.title.replace(/^第[一二三四五六七八九十]+章\s*/, ''),
+  desc: chapterLead(ch.id) || `${ch.cards.length} 张卡，按知识地图的顺序串起来。`,
+  cards: ch.cards.map((c) => c.id),
+}))
+
+export function linkedCards(c: Card): Card[] {
+  return c.links.map((id) => cardById.get(id)).filter(Boolean) as Card[]
 }
 
 export function chapterLead(chapterId: string): string {
@@ -147,4 +145,25 @@ export function sectionLead(sectionName: string): string {
     if (hit) return hit.lead || ''
   }
   return ''
+}
+
+/* ---------- 学习路线（前置 → 后续）与图解 ---------- */
+
+export interface FlowRoute {
+  id: string
+  title: string
+  cards: string[]
+}
+
+const flowMods = import.meta.glob('../../content/flow/*.json', { eager: true }) as Record<string, any>
+
+export function flowRoutes(chapterId: string): FlowRoute[] {
+  const key = Object.keys(flowMods).find((p) => p.endsWith('/' + chapterId + '.json'))
+  if (!key) return []
+  const doc = flowMods[key]?.default ?? flowMods[key]
+  return (doc?.routes ?? []) as FlowRoute[]
+}
+
+export function cardTitle(id: string): string {
+  return cardById.get(id)?.title ?? id
 }
