@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { chapters, topics, sectionLead } from '../lib/data'
 import { state, dueList, wrongList } from '../lib/store'
 import { navigate } from '../lib/router'
@@ -26,6 +26,11 @@ const nextCard = computed(() => {
   const all = chapters.flatMap((c) => c.cards)
   return all.find((c) => !state.learned[c.id]) || all[0]
 })
+const currentCh = computed(() => chapters.find((c) => c.cards.some((x) => x.id === nextCard.value.id)) || chapters[0])
+function gotoChapter(cid: string) {
+  view.value = 'list'
+  nextTick(() => document.getElementById('ch-' + cid)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
 function done(id: string) {
   return !!state.learned[id]
 }
@@ -40,7 +45,7 @@ function chapDone(cid: string) {
     <div class="between">
       <div>
         <div class="sub">已学 {{ learnedCount }} / {{ total }} 张</div>
-        <div class="h1" style="margin: 2px 0 0">第三章　固定资产</div>
+        <div class="h1" style="margin: 2px 0 0">{{ currentCh.title }}</div>
       </div>
       <button class="btn primary" style="padding: 0 14px" @click="navigate('/card/' + nextCard.id)">
         继续
@@ -60,6 +65,18 @@ function chapDone(cid: string) {
     <span class="chip accent">开始</span>
   </button>
 
+  <div class="row" style="gap: 6px; margin-top: 12px; flex-wrap: wrap">
+    <button
+      v-for="ch in chapters"
+      :key="ch.id"
+      class="chip"
+      :class="{ accent: ch.id === currentCh.id }"
+      @click="gotoChapter(ch.id)"
+    >
+      {{ ch.title }}
+    </button>
+  </div>
+
   <div class="between" style="margin: 14px 2px 8px">
     <div class="sec-label" style="margin: 0">知识地图</div>
     <div class="seg">
@@ -71,7 +88,7 @@ function chapDone(cid: string) {
   <DiagramMap v-if="view === 'map'" :chapters="chapters" />
 
   <template v-else>
-  <div v-for="ch in chapters" :key="ch.id" class="chapter">
+  <div v-for="ch in chapters" :key="ch.id" :id="'ch-' + ch.id" class="chapter">
     <div class="head">
       <div class="cno">{{ ch.id.replace('ch', '') }}</div>
       <div style="flex: 1">
