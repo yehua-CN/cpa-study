@@ -4,6 +4,8 @@ import type { FigSpec } from '../lib/types'
 
 const props = defineProps<{ spec: FigSpec }>()
 
+const matrixH = computed(() => 110 + (props.spec.rows?.length || 0) * 52 + (props.spec.notes?.length || 0) * 22)
+
 const axis = computed(() => {
   const s = props.spec
   if (s.type !== 'axis') return null
@@ -89,7 +91,7 @@ const axis = computed(() => {
 
   <svg
     v-else
-    viewBox="0 0 720 300"
+    :viewBox="`0 0 720 ${matrixH}`"
     font-family="system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"
   >
     <text x="24" y="28" class="ft" font-weight="700">{{ spec.title }}</text>
@@ -103,6 +105,15 @@ const axis = computed(() => {
       <text x="372" :y="88 + i * 52" class="fs">{{ r.label }}</text>
       <text x="372" :y="104 + i * 52" class="fs2">{{ r.sub }}</text>
     </g>
+    <text
+      v-for="(n, i) in spec.notes || []"
+      :key="'n' + i"
+      x="40"
+      :y="110 + (spec.rows?.length || 0) * 52 + 16 + i * 22"
+      class="fs"
+    >
+      {{ n }}
+    </text>
   </svg>
 </template>
 

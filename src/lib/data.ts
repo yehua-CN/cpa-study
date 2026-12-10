@@ -159,9 +159,18 @@ const flowMods = import.meta.glob('../../content/flow/*.json', { eager: true }) 
 
 export function flowRoutes(chapterId: string): FlowRoute[] {
   const key = Object.keys(flowMods).find((p) => p.endsWith('/' + chapterId + '.json'))
-  if (!key) return []
-  const doc = flowMods[key]?.default ?? flowMods[key]
-  return (doc?.routes ?? []) as FlowRoute[]
+  if (key) {
+    const doc = flowMods[key]?.default ?? flowMods[key]
+    if (doc?.routes?.length) return doc.routes as FlowRoute[]
+  }
+  // 没手写路线就按“节”自动生成：一节课一条路线，标题取节名后半段
+  const ch = chapters.find((c) => c.id === chapterId)
+  if (!ch) return []
+  return ch.sections.map((sec) => ({
+    id: chapterId + '-' + sec.name.slice(0, 6),
+    title: sec.name.replace(/^第[一二三四五六七八九十]+节\s*/, '') || sec.name,
+    cards: sec.cards.map((c) => c.id),
+  }))
 }
 
 export function cardTitle(id: string): string {
