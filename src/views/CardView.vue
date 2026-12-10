@@ -6,7 +6,7 @@ import { markLearned, state } from '../lib/store'
 import QuestionBlock from '../components/QuestionBlock.vue'
 import type { TeachKind } from '../lib/types'
 
-const TAG: Record<TeachKind, string> = { point: '结论', mixup: '易混', step: '易错' }
+const TAG: Record<TeachKind, string> = { point: '结论', plain: '大白话', case: '举例', mixup: '易混', step: '易错' }
 
 const id = computed(() => decodeURIComponent(route.value.split('?')[0].replace('/card/', '')))
 const card = computed(() => cardById.get(id.value))
@@ -42,7 +42,7 @@ onMounted(() => {
     </section>
 
     <section v-if="card.teach && card.teach.length" class="block">
-      <div class="block-title">讲解　<span class="tiny">先结论，再易混，再易错步骤</span></div>
+      <div class="block-title">讲解　<span class="tiny">结论 → 大白话 → 举例 → 易混 → 易错</span></div>
       <div class="teach">
         <div v-for="(x, i) in card.teach" :key="i" class="tc" :class="x.k">
           <span class="tc-tag">{{ TAG[x.k] }}</span>

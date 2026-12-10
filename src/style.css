@@ -389,3 +389,9 @@ mark.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); color:
   color: var(--text);
   font-size: 14px;
 }
+
+/* 大白话 / 举例 */
+.tc.plain { background: var(--accent-soft); border-left-color: var(--accent); }
+.tc.plain .tc-tag { background: var(--accent); color: #fff; }
+.tc.case { background: var(--panel-2); border-left-color: #8b5cf6; }
+.tc.case .tc-tag { background: #8b5cf6; color: #fff; }

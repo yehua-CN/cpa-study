@@ -24,7 +24,7 @@ export interface ExamQuestion extends Quiz {
 }
 
 /** 三色讲解块：point=关键结论 / mixup=易混点 / step=易错步骤 */
-export type TeachKind = 'point' | 'mixup' | 'step'
+export type TeachKind = 'point' | 'plain' | 'case' | 'mixup' | 'step'
 
 export interface Teach {
   k: TeachKind
