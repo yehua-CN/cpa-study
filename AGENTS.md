@@ -2,6 +2,14 @@
 
 手机优先的 CPA《会计》学习应用（PWA）。一线数据源是 `content/` 下的卡片 JSON，所有视图由它派生。
 
+## 线上地址
+
+- 正式版：https://yehua-cn.github.io/cpa-study/ （GitHub Pages，push 到 `main` 自动部署，`.github/workflows/pages.yml`）
+- 仓库：https://github.com/yehua-CN/cpa-study
+- 推送到远端：`git push https://x-access-token:<TOKEN>@github.com/yehua-CN/cpa-study.git main:main`（token 只存在 `.shots/tok`，不入库）
+- Pages Source 必须是 **GitHub Actions**（`build_type=workflow`），改回 Deploy from a branch 会导致 404。
+- 注意：`package.json` 的 scripts 曾被清空导致 CI 报 `Missing script: "build"`，别再让它被覆盖。
+
 ## 命令
 
 ```bash
