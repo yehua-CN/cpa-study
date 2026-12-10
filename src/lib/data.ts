@@ -1,0 +1,131 @@
+import type { Card, Chapter, ExamQuestion, Quiz, Topic } from './types'
+
+const mods = import.meta.glob('../../content/ch*.json', { eager: true }) as Record<
+  string,
+  { default: Card[] }
+>
+
+/** 导入的卡可能省略空数组字段，这里统一补齐，避免渲染期崩溃 */
+function normalize(c: Card): Card {
+  return {
+    ...c,
+    judge: c.judge || [],
+    entry: c.entry || [],
+    pitfall: c.pitfall || [],
+    tags: c.tags || [],
+    links: c.links || [],
+    teach: c.teach || [],
+    examples: (c.examples || []).map((e) => ({
+      kind: e.kind || '例题',
+      stem: e.stem || '',
+      steps: e.steps || [],
+      solution: e.solution || [],
+      answer: e.answer,
+    })),
+    quiz: c.quiz || [],
+  }
+}
+
+const chapters: Chapter[] = Object.entries(mods)
+  .map(([path, mod]) => {
+    const cards = ((mod.default || []) as Card[]).map(normalize)
+    const id = path.match(/ch\d+/)?.[0] ?? path
+    const sections: Chapter['sections'] = []
+    for (const c of cards) {
+      const last = sections[sections.length - 1]
+      if (last && last.name === c.section) last.cards.push(c)
+      else sections.push({ name: c.section, cards: [c] })
+    }
+    return { id, title: cards[0]?.chapter || id, cards, sections }
+  })
+  .sort((a, b) => a.id.localeCompare(b.id))
+
+export { chapters }
+
+export const cards: Card[] = chapters.flatMap((c) => c.cards)
+export const cardById = new Map(cards.map((c) => [c.id, c]))
+
+export const totalCards = cards.length
+
+interface ExamFile {
+  chapter: string
+  questions: ExamQuestion[]
+}
+
+const examMods = import.meta.glob('../../content/exams/*.json', { eager: true }) as Record<
+  string,
+  { default: ExamFile }
+>
+
+export const examQuestions: ExamQuestion[] = Object.entries(examMods)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .flatMap(([, m]) => m.default?.questions || [])
+
+/** qid → 题目 + 所属卡片（真题无卡时 cardId 为空），错题本据此还原题干 */
+export const questionByQid = new Map<string, { q: Quiz; cardId: string; source?: string }>()
+for (const c of cards) {
+  ;(c.quiz || []).forEach((q, i) => questionByQid.set(`${c.id}#${i}`, { q, cardId: c.id }))
+}
+for (const q of examQuestions) {
+  questionByQid.set(q.id, { q, cardId: '', source: q.source })
+}
+
+export interface SearchDoc {
+  card: Card
+  title: string
+  body: string
+  raw: string
+}
+
+export const searchDocs: SearchDoc[] = cards.map((c) => {
+  const body = [...c.judge, ...c.entry, ...c.pitfall, ...c.tags, c.section].join(' ')
+  return {
+    card: c,
+    title: c.title.toLowerCase(),
+    body: body.toLowerCase(),
+    raw: (c.title + ' ' + body).toLowerCase(),
+  }
+})
+
+export interface Hit {
+  card: Card
+  score: number
+  snippet: string
+}
+
+export function search(q: string): Hit[] {
+  const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!terms.length) return []
+  const hits: Hit[] = []
+  for (const doc of searchDocs) {
+    let score = 0
+    for (const t of terms) {
+      if (doc.title.includes(t)) score += 10
+      if (doc.body.includes(t)) score += 4
+      if (doc.raw.includes(t)) score += 1
+    }
+    if (!score) continue
+    hits.push({ card: doc.card, score, snippet: snippetOf(doc.card, terms[0]) })
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 40)
+}
+
+function snippetOf(c: Card, term: string): string {
+  const pool = [...c.judge, ...c.pitfall, ...c.entry]
+  const hit = pool.find((s) => s.toLowerCase().includes(term))
+  const text = hit || pool[0] || c.section
+  return text.length > 90 ? text.slice(0, 90) + '…' : text
+}
+
+export const topics: Topic[] = [
+  {
+    id: 'fa-lifecycle',
+    title: '固定资产全流程',
+    desc: '一条业务链从确认、入账到处置，综合题按这个顺序出。',
+    cards: cards.filter((c) => c.id.startsWith('ch03')).map((c) => c.id),
+  },
+]
+
+export function linkedCards(c: Card): Card[] {
+  return c.links.map((id) => cardById.get(id)).filter(Boolean) as Card[]
+}

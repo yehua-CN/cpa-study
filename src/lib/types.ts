@@ -1,0 +1,78 @@
+export type QuizType = 'single' | 'multi' | 'judge' | 'entry'
+
+export interface Quiz {
+  type: QuizType
+  stem: string
+  options?: string[]
+  answer: string
+  explain: string
+  source?: string
+  level?: string
+  /** 所属章节（题库分组用） */
+  chapter?: string
+}
+
+export interface ExamQuestion extends Quiz {
+  id: string
+  year?: string
+  source: string
+  url?: string
+  /** 难度：基础 / 真题 / 提高 */
+  level?: string
+  /** 所属章节（题库分组用） */
+  chapter?: string
+}
+
+/** 三色讲解块：point=关键结论 / mixup=易混点 / step=易错步骤 */
+export type TeachKind = 'point' | 'mixup' | 'step'
+
+export interface Teach {
+  k: TeachKind
+  t: string
+}
+
+export interface Example {
+  kind: string
+  stem: string
+  /** 解题动作（短步骤，先看这个） */
+  steps: string[]
+  /** 完整解题步骤，带数字/算式，一行一步 */
+  solution?: string[]
+  /** 最终答案 */
+  answer?: string
+}
+
+export interface Card {
+  id: string
+  chapter: string
+  section: string
+  title: string
+  judge: string[]
+  entry: string[]
+  pitfall: string[]
+  tags: string[]
+  links: string[]
+  /** 三色讲解：先结论、再易混、再易错步骤 */
+  teach?: Teach[]
+  examples: Example[]
+  quiz: Quiz[]
+}
+
+export interface Section {
+  name: string
+  cards: Card[]
+}
+
+export interface Chapter {
+  id: string
+  title: string
+  cards: Card[]
+  sections: Section[]
+}
+
+export interface Topic {
+  id: string
+  title: string
+  desc: string
+  cards: string[]
+}
