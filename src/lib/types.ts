@@ -44,8 +44,8 @@ export interface Example {
 
 export interface FigZone { from: number; to: number; label: string; color: string }
 export interface FigDot { pct: number; label: string }
-export interface FigItem { label: string; sub: string }
-export interface FigRow { from: string; to: string; label: string; sub: string }
+export interface FigItem { label: string; sub: string; detail?: string }
+export interface FigRow { from: string; to: string; label: string; sub: string; detail?: string }
 
 /** 数据驱动的图：数字存在卡片里，渲染时算坐标，改数字图跟着变 */
 export interface FigSpec {
@@ -59,6 +59,8 @@ export interface FigSpec {
   items?: FigItem[]
   rows?: FigRow[]
   notes?: string[]
+  /** 分步演示：每步高亮一组方块（ledger 用 items 下标，matrix 用 rows 下标） */
+  steps?: { t: string; i: number[] }[]
 }
 
 export interface Card {
