@@ -1,5 +1,30 @@
 import type { Card, Chapter, ExamQuestion, Quiz, Topic } from './types'
 
+/** 兼容两套 fig schema：新（note/root/foot/axis.bands/rows 数字下标）→ 旧（subtitle/center/notes/zones/rows 字符串） */
+function normalizeFig(f: any): any {
+  if (!f) return undefined
+  const out: any = { ...f }
+  out.subtitle = f.subtitle ?? f.note ?? ''
+  out.notes = f.notes ?? (f.foot ? [f.foot] : [])
+  out.center = f.center ?? f.root?.label ?? ''
+  if (f.type === 'axis') {
+    const a = f.axis || {}
+    out.zones = f.zones ?? a.bands ?? []
+    out.dots = (f.dots ?? a.dots ?? []).map((d: any) => ({ pct: d.pct ?? d.x ?? 0, label: d.label }))
+    out.ticks = f.ticks ?? a.ticks ?? [0, 50, 100]
+  }
+  if (f.type === 'matrix' && Array.isArray(f.rows)) {
+    out.rows = f.rows.map((r: any) => ({
+      ...r,
+      from: typeof r.from === 'number' ? (f.from?.[r.from]?.label ?? r.from) : r.from,
+      to: typeof r.to === 'number' ? (f.to?.[r.to]?.label ?? r.to) : r.to,
+      sub: r.sub ?? r.side ?? '',
+    }))
+  }
+  return out
+}
+
+
 const mods = import.meta.glob('../../content/ch*.json', { eager: true }) as Record<
   string,
   { default: Card[] }
@@ -23,6 +48,7 @@ function normalize(c: Card): Card {
       answer: e.answer,
     })),
     quiz: c.quiz || [],
+    fig: normalizeFig((c as any).fig),
   }
 }
 
