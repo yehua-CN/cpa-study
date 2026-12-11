@@ -48,7 +48,9 @@ function normalize(c: Card): Card {
       answer: e.answer,
     })),
     quiz: c.quiz || [],
-    fig: normalizeFig((c as any).fig),
+    fig: Array.isArray((c as any).fig)
+      ? (c as any).fig.map(normalizeFig).filter(Boolean)
+      : normalizeFig((c as any).fig),
   }
 }
 

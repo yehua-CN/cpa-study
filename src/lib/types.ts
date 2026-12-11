@@ -75,7 +75,7 @@ export interface Card {
   links: string[]
   /** 三色讲解：先结论、再易混、再易错步骤 */
   teach?: Teach[]
-  fig?: FigSpec
+  fig?: FigSpec | FigSpec[]
   examples: Example[]
   quiz: Quiz[]
 }

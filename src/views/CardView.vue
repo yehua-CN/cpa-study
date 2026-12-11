@@ -16,6 +16,10 @@ const idx = computed(() => ordered.value.findIndex((c) => c.id === id.value))
 const prev = computed(() => (idx.value > 0 ? ordered.value[idx.value - 1] : null))
 const next = computed(() => (idx.value >= 0 && idx.value < ordered.value.length - 1 ? ordered.value[idx.value + 1] : null))
 const links = computed(() => (card.value ? linkedCards(card.value) : []))
+const figs = computed<any[]>(() => {
+  const f = card.value?.fig as any
+  return Array.isArray(f) ? f : f ? [f] : []
+})
 const chapterId = computed(() => (card.value ? card.value.id.split('-')[0] : ''))
 const routes = computed(() => (card.value ? flowRoutes(chapterId.value).filter((r) => r.cards.includes(card.value!.id)) : []))
 const secLead = computed(() => (card.value ? sectionLead(card.value.section) : ''))
@@ -70,9 +74,11 @@ onMounted(() => {
       </div>
     </section>
 
-    <section v-if="card.fig" class="block">
+    <section v-if="figs.length" class="block">
       <div class="block-title">图解 <span class="tiny">数字与卡片同源</span></div>
-      <div class="fig"><CardFigure :spec="card.fig" /></div>
+      <div class="fig" v-for="(f, i) in figs" :key="i">
+        <CardFigure :spec="f" />
+      </div>
     </section>
 
     <section v-if="card.entry.length" class="block">
