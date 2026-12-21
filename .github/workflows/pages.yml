@@ -24,6 +24,17 @@ jobs:
           node-version: 22
       - run: npm ci || npm install
       - run: npm run build
+      # 管综随身学（guanzong/）作为独立 PWA 挂到 /guanzong/ 子路径；base 为相对路径，无需改代码
+      - name: Install guanzong dependencies
+        run: npm ci || npm install
+        working-directory: guanzong
+      - name: Build guanzong
+        run: npm run build
+        working-directory: guanzong
+      - name: Mount guanzong under /guanzong/
+        run: |
+          mkdir -p dist/guanzong
+          cp -R guanzong/dist/. dist/guanzong/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
