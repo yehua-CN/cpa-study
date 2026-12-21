@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigate } from '../lib/router'
 import { dueItems, essayVersions, latestVersion, state, todayStats } from '../lib/store'
-import { questions, SUBJECT_INFO, writingTasks } from '../lib/content'
+import { methodForPoint, methods, methodsBySubject, questions, SUBJECT_INFO, writingTasks } from '../lib/content'
 import { weakPoints } from '../lib/picker'
 import { dateKey, greeting, WEEKDAYS, weekdayPlan } from '../lib/utils'
 import type { Subject } from '../lib/types'
@@ -43,6 +43,8 @@ const streak = computed(() => {
 })
 
 const weak = computed(() => weakPoints(3))
+const mathMethodCount = methodsBySubject('math').length
+const logicMethodCount = methodsBySubject('logic').length
 
 const progress = computed(() =>
   (['math', 'logic'] as Subject[]).map((subject) => {
@@ -138,6 +140,30 @@ function goDue() {
       </div>
     </article>
 
+    <article class="card home-methods-card">
+      <div class="home-methods-top">
+        <div class="home-methods-icon"><AppIcon name="book" :size="23" /></div>
+        <div class="home-methods-title">
+          <p class="eyebrow">方法课 · 数学 + 逻辑</p>
+          <h3>先学方法，再动笔</h3>
+        </div>
+        <button class="link-arrow" @click="navigate('/methods')">全部 {{ methods.length }} 张 <AppIcon name="right" :size="16" /></button>
+      </div>
+      <p class="home-methods-text">每张卡固定五块：识别信号 → 解题步骤 → 规则 / 公式 → 易错点 → 完整例题。做题前先看方法，做完还能回看。</p>
+      <div class="home-methods-links">
+        <button class="home-method-pill" @click="navigate('/methods?subject=math')">
+          <AppIcon name="chart" :size="17" />
+          <span><strong>数学方法</strong><small>{{ mathMethodCount }} 张 · 问题求解 + 条件充分性判断</small></span>
+          <AppIcon name="right" :size="15" />
+        </button>
+        <button class="home-method-pill" @click="navigate('/methods?subject=logic')">
+          <AppIcon name="bulb" :size="17" />
+          <span><strong>逻辑方法</strong><small>{{ logicMethodCount }} 张 · 形式逻辑 + 论证 + 综合推理</small></span>
+          <AppIcon name="right" :size="15" />
+        </button>
+      </div>
+    </article>
+
     <div class="section-head">
       <h2>薄弱知识点</h2>
       <span class="section-note">按错题次数排序</span>
@@ -147,6 +173,13 @@ function goDue() {
         <div class="weak-info">
           <strong>{{ w.point }}</strong>
           <span>错过 {{ w.misses }} 次 · 累计 {{ w.total }} 次作答</span>
+          <button
+            v-if="methodForPoint(w.point)"
+            class="weak-method-link"
+            @click="navigate('/methods/' + methodForPoint(w.point)?.id)"
+          >
+            <AppIcon name="book" :size="13" /> 回看方法：{{ methodForPoint(w.point)?.title }}
+          </button>
         </div>
         <div class="weak-acc">
           <strong>{{ w.accuracy }}<small>%</small></strong>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { exportData, importData, resetAll, setTheme, state, todayStats } from '../lib/store'
-import { questions, writingTasks } from '../lib/content'
+import { methods, questions, writingTasks } from '../lib/content'
 import { dateKey, formatClock } from '../lib/utils'
 import { showToast } from '../lib/toast'
 import type { Theme } from '../lib/types'
@@ -136,14 +136,16 @@ function onReset() {
     <article class="card about-card">
       <h3 class="section-label">这个版本做到哪</h3>
       <ul class="plain-list">
+        <li><AppIcon name="check" :size="16" /><span>方法课：{{ methods.length }} 张方法卡（数学 15 + 逻辑 8），覆盖现有 {{ questions.length }} 题的全部题型，先看方法再做题</span></li>
         <li><AppIcon name="check" :size="16" /><span>题库：{{ questions.length }} 道自编示例题（数学 15 + 逻辑 15）+ 2 道写作题</span></li>
+        <li><AppIcon name="check" :size="16" /><span>每组题开始前先给方法速览；每题解析标出本题型和第一步方法，可展开回看</span></li>
         <li><AppIcon name="check" :size="16" /><span>每道题即时判分，附完整解析、关键结论和易混提醒</span></li>
         <li><AppIcon name="check" :size="16" /><span>错题按 1 / 3 / 7 / 14 天回访，支持记录错因</span></li>
         <li><AppIcon name="check" :size="16" /><span>作文有计时、字数统计、思路指南与版本保存</span></li>
         <li><AppIcon name="alert" :size="16" /><span>作文没有自动评分，需你对照清单和参考思路自评</span></li>
         <li><AppIcon name="alert" :size="16" /><span>目前不包含：真题库、英语二、AI 讲解、跨设备同步</span></li>
       </ul>
-      <p class="version-line">管综随身学 · 起步版 v0.1 · {{ writingTasks.length }} 道写作题</p>
+      <p class="version-line">管综随身学 · 方法先行版 v0.2 · {{ methods.length }} 张方法卡 · {{ writingTasks.length }} 道写作题</p>
     </article>
   </section>
 </template>

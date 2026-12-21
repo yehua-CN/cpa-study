@@ -4,20 +4,22 @@ import { navigate, route } from '../lib/router'
 import { buildQueue, type SessionMode } from '../lib/picker'
 import type { AnswerRecord, Question, Subject } from '../lib/types'
 import { dueItems, state, wrongItems } from '../lib/store'
-import { questions, SUBJECT_INFO } from '../lib/content'
+import { methodById, methodForQuestion, methodsForQuestions, questions, SUBJECT_INFO } from '../lib/content'
 import { formatClock } from '../lib/utils'
 import { showToast } from '../lib/toast'
 import QuestionView from '../components/QuestionView.vue'
 import AppIcon from '../components/AppIcon.vue'
 
-const active = ref(false)
-const finished = ref(false)
+const phase = ref<'setup' | 'guide' | 'quiz' | 'result'>('setup')
 const queue = ref<Question[]>([])
 const index = ref(0)
 const records = ref<AnswerRecord[]>([])
 const sessionMode = ref<SessionMode>('today')
 const sessionSubject = ref<Subject | undefined>(undefined)
+const sessionMethodId = ref<string | undefined>(undefined)
+const sessionCount = ref<number | undefined>(undefined)
 const sessionLabel = ref('')
+const guides = computed(() => methodsForQuestions(queue.value))
 
 const nowTs = ref(Date.now())
 const dueCount = computed(() => dueItems(nowTs.value).length)
@@ -44,21 +46,23 @@ const subjectCards = computed(() =>
   }),
 )
 
-function start(mode: SessionMode, subject?: Subject, count?: number, label?: string) {
-  const qs = buildQueue({ mode, subject, count })
+function start(mode: SessionMode, subject?: Subject, count?: number, label?: string, methodId?: string) {
+  const qs = buildQueue({ mode, subject, count, methodId })
   if (!qs.length) {
     if (mode === 'due') showToast('今天没有到期的错题，先做几道新题吧')
     else if (mode === 'wrong') showToast('错题本还是空的，先去练习吧')
+    else if (mode === 'method') showToast('这个题型暂时没有示例题')
     else showToast('暂时没有可练的题')
     return
   }
   sessionMode.value = mode
   sessionSubject.value = subject
+  sessionMethodId.value = methodId
+  sessionCount.value = count
   queue.value = qs
   index.value = 0
   records.value = []
-  finished.value = false
-  active.value = true
+  phase.value = 'guide'
   sessionLabel.value =
     label ??
     (mode === 'today'
@@ -67,6 +71,8 @@ function start(mode: SessionMode, subject?: Subject, count?: number, label?: str
         ? '到期错题'
         : mode === 'wrong'
           ? '错题重练'
+          : mode === 'method'
+            ? methodById.get(methodId ?? '')?.title ?? '专项练习'
           : subject
             ? `${SUBJECT_INFO[subject].name}专项`
             : '练习')
@@ -74,10 +80,26 @@ function start(mode: SessionMode, subject?: Subject, count?: number, label?: str
   nowTs.value = Date.now()
 }
 
+function resetSession() {
+  phase.value = 'setup'
+  queue.value = []
+  records.value = []
+  index.value = 0
+  sessionMethodId.value = undefined
+  sessionCount.value = undefined
+}
+
 onMounted(() => {
   nowTs.value = Date.now()
   const mode = route.value.query.get('mode')
-  if (mode === 'today' || mode === 'due' || mode === 'wrong' || mode === 'subject') {
+  if (mode === 'method') {
+    const method = methodById.get(route.value.query.get('method') ?? '')
+    if (!method) {
+      showToast('没有找到这个题型的方法卡，去方法课看看')
+      return
+    }
+    start('method', method.subject, 10, method.title, method.id)
+  } else if (mode === 'today' || mode === 'due' || mode === 'wrong' || mode === 'subject') {
     const subjectParam = route.value.query.get('subject')
     const subject: Subject | undefined = subjectParam === 'logic' ? 'logic' : subjectParam === 'math' ? 'math' : undefined
     if (mode === 'subject' && !subject) return
@@ -90,15 +112,16 @@ onMounted(() => {
 watch(
   () => route.value,
   (next) => {
-    if (active.value && !next.query.get('mode')) {
-      active.value = false
-      finished.value = false
-      queue.value = []
-      records.value = []
-    }
+    if (phase.value !== 'setup' && !next.query.get('mode')) resetSession()
   },
 )
 
+function beginQuiz() {
+  phase.value = 'quiz'
+  index.value = 0
+  records.value = []
+  window.scrollTo({ top: 0 })
+}
 function onAnswered(payload: AnswerRecord) {
   records.value.push(payload)
 }
@@ -107,20 +130,23 @@ function onNext() {
     index.value += 1
     window.scrollTo({ top: 0 })
   } else {
-    finished.value = true
+    phase.value = 'result'
     window.scrollTo({ top: 0 })
   }
 }
 function exitSession() {
-  if (records.value.length && !finished.value && !window.confirm('退出这组练习？已经作答的记录会保留。')) return
-  active.value = false
-  finished.value = false
-  queue.value = []
-  records.value = []
-  navigate('/practice')
+  if (phase.value === 'quiz' && records.value.length && !window.confirm('退出这组练习？已经作答的记录会保留。')) return
+  const target =
+    sessionMode.value === 'method' && sessionMethodId.value ? '/methods/' + sessionMethodId.value : '/practice'
+  resetSession()
+  navigate(target)
 }
 function restart() {
-  start(sessionMode.value, sessionSubject.value, undefined, sessionLabel.value)
+  start(sessionMode.value, sessionSubject.value, sessionCount.value, sessionLabel.value, sessionMethodId.value)
+}
+function openMethodFor(q: Question) {
+  const m = methodForQuestion(q)
+  if (m) navigate('/methods/' + m.id)
 }
 
 const okCount = computed(() => records.value.filter((r) => r.ok).length)
@@ -141,7 +167,7 @@ const reviewRows = computed(() =>
 
 <template>
   <!-- 练习首页 -->
-  <section v-if="!active" class="view practice-setup">
+  <section v-if="phase === 'setup'" class="view practice-setup">
     <div class="page-head">
       <div>
         <p class="eyebrow">练习</p>
@@ -161,9 +187,9 @@ const reviewRows = computed(() =>
           <h2>来一组混合小练</h2>
         </div>
       </div>
-      <p>优先安排到期错题，其余数学、逻辑新题交替出现；每道题提交后立刻看解析。约 8–12 分钟。</p>
+      <p>先看这组题涉及的题型方法，再开始做题；优先安排到期错题，其余数学、逻辑新题交替出现。约 8–12 分钟。</p>
       <button class="btn btn-primary btn-block" @click="start('today', undefined, undefined, '今晚 5 题')">
-        <AppIcon name="play" :size="18" /> 开始一组 5 题
+        <AppIcon name="play" :size="18" /> 开始一组 5 题 · 先看方法
       </button>
     </article>
 
@@ -212,15 +238,103 @@ const reviewRows = computed(() =>
     <article class="card about-card">
       <h3 class="section-label">做题说明</h3>
       <ul class="plain-list">
-        <li><AppIcon name="check" :size="16" /><span>每题五个选项，提交后立即判分并给出完整解析</span></li>
+        <li><AppIcon name="check" :size="16" /><span>每组题开始前先给方法速览；每道题提交后立即判分并给出完整解析</span></li>
         <li><AppIcon name="check" :size="16" /><span>条件充分性判断的 A–E 选项固定，界面会一直显示</span></li>
+        <li><AppIcon name="check" :size="16" /><span>每题解析会标出本题型和第一步方法，随时可以「回看方法」</span></li>
         <li><AppIcon name="alert" :size="16" /><span>当前 {{ questions.length }} 道均为自编示例题，不是历年真题；适合起步熟悉题型，不宜替代真题</span></li>
       </ul>
     </article>
   </section>
 
+  <!-- 做题前：本组题型方法速览 -->
+  <section v-else-if="phase === 'guide'" class="view prep-view">
+    <div class="quiz-top">
+      <button class="icon-btn" aria-label="退出方法速览" @click="exitSession"><AppIcon name="back" :size="20" /></button>
+      <div class="quiz-top-mid">
+        <span class="quiz-mode">{{ sessionLabel }}</span>
+        <strong>做题前 · 方法速览</strong>
+      </div>
+      <div class="quiz-timer"><AppIcon name="book" :size="15" /><span>{{ guides.length }} 个题型</span></div>
+    </div>
+
+    <article class="card prep-hero">
+      <div class="prep-hero-icon"><AppIcon name="bulb" :size="22" /></div>
+      <div>
+        <p class="eyebrow">先方法，后做题</p>
+        <h1>这 {{ queue.length }} 题，用到 {{ guides.length }} 个题型</h1>
+        <p>先认“看到什么”，再记“固定怎么做”。展开方法看完，再开始做题；这里不会提前露出本组题目和答案。</p>
+      </div>
+    </article>
+
+    <div class="prep-list">
+      <article class="card prep-card" v-for="(m, gi) in guides" :key="m.id">
+        <div class="prep-card-head">
+          <span class="prep-index">{{ String(gi + 1).padStart(2, '0') }}</span>
+          <div class="prep-card-title">
+            <div class="q-tags">
+              <span class="tag" :class="'tag-' + m.subject">{{ SUBJECT_INFO[m.subject].name }}</span>
+              <span class="tag tag-plain">{{ m.group }}</span>
+            </div>
+            <h2>{{ m.title }}</h2>
+          </div>
+        </div>
+        <p class="prep-oneline">{{ m.oneLine }}</p>
+        <details class="prep-details" :open="gi === 0">
+          <summary>
+            <span>展开方法：识别 → 步骤 → 规则 → 易错</span>
+            <AppIcon name="down" :size="16" />
+          </summary>
+          <div class="prep-detail-body">
+            <div class="prep-part">
+              <h4>识别信号</h4>
+              <ul class="prep-signal">
+                <li v-for="s in m.signal" :key="s">{{ s }}</li>
+              </ul>
+            </div>
+            <div class="prep-part">
+              <h4>固定步骤</h4>
+              <ol class="prep-steps">
+                <li v-for="(s, si) in m.steps" :key="s.name">
+                  <span>{{ si + 1 }}</span>
+                  <div>
+                    <strong>{{ s.name }}</strong>
+                    <p>{{ s.text }}</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+            <div class="prep-part">
+              <h4>规则 / 公式</h4>
+              <ul class="prep-rules">
+                <li v-for="r in m.rules" :key="r">{{ r }}</li>
+              </ul>
+            </div>
+            <div class="prep-part">
+              <h4>易错点</h4>
+              <ul class="prep-traps">
+                <li v-for="t in m.traps" :key="t">{{ t }}</li>
+              </ul>
+            </div>
+            <p class="prep-hint"><AppIcon name="bulb" :size="15" /> 这张方法卡里还有一道带完整步骤的例题。</p>
+          </div>
+        </details>
+        <div class="prep-card-foot">
+          <span class="prep-hint">适用：{{ m.covers.join(' / ') }}</span>
+          <button class="link-arrow" @click="navigate('/methods/' + m.id)">看完整方法卡 <AppIcon name="right" :size="15" /></button>
+        </div>
+      </article>
+    </div>
+
+    <div class="prep-actions">
+      <button class="btn btn-primary btn-block" @click="beginQuiz">
+        <AppIcon name="play" :size="18" /> 开始做题 · {{ queue.length }} 题
+      </button>
+      <p class="prep-actions-note">做题时忘了方法，可以随时在解析里「回看方法」。</p>
+    </div>
+  </section>
+
   <!-- 答题中 -->
-  <template v-else-if="!finished">
+  <template v-else-if="phase === 'quiz'">
     <QuestionView
       v-if="queue[index]"
       :key="queue[index].id"
@@ -276,6 +390,9 @@ const reviewRows = computed(() =>
       <details v-if="!row.rec?.ok || row.rec?.confidence === 'guess'">
         <summary>{{ row.rec?.ok ? '蒙对了，看解析补稳' : '看这道题的解析' }}</summary>
         <p class="explain-text">{{ row.q.explain }}</p>
+        <button v-if="methodForQuestion(row.q)" class="link-arrow result-method-link" @click="openMethodFor(row.q)">
+          回看方法：{{ methodForQuestion(row.q)?.title }} <AppIcon name="right" :size="15" />
+        </button>
       </details>
     </article>
 

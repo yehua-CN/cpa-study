@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
-import { answerText, optionsFor, SUBJECT_INFO } from '../lib/content'
+import { answerText, methodForQuestion, optionsFor, SUBJECT_INFO } from '../lib/content'
+import { navigate } from '../lib/router'
 import { recordAnswer } from '../lib/store'
 import { formatClock } from '../lib/utils'
 import type { AnswerRecord, Confidence, Question } from '../lib/types'
@@ -24,10 +25,12 @@ const emit = defineEmits<{
 }>()
 
 const options = computed(() => optionsFor(props.q))
+const method = computed(() => methodForQuestion(props.q))
 const selected = ref<string | null>(null)
 const guessed = ref(false)
 const revealed = ref(false)
 const result = ref(false)
+const showMethod = ref(false)
 const elapsed = ref(0)
 const startedAt = Date.now()
 let timer: number | undefined
@@ -65,6 +68,9 @@ function submit() {
   const confidence: Confidence | null = guessed.value ? 'guess' : null
   recordAnswer(props.q.id, result.value, ms, confidence)
   emit('answered', { qid: props.q.id, choice: selected.value, ok: result.value, ms, confidence })
+}
+function openMethod() {
+  if (method.value) navigate('/methods/' + method.value.id)
 }
 </script>
 
@@ -134,6 +140,53 @@ function submit() {
         <div class="answer-line">
           <span class="answer-badge">正确答案</span>
           <strong>{{ answerText(q) }}</strong>
+        </div>
+        <div v-if="method" class="solution-method" :class="{ urgent: !result || guessed }">
+          <div class="solution-method-head">
+            <div>
+              <p class="eyebrow">本题型</p>
+              <strong>{{ method.title }}</strong>
+            </div>
+            <button class="chip" :class="{ active: showMethod }" @click="showMethod = !showMethod">
+              <AppIcon name="book" :size="15" /> {{ showMethod ? '收起方法' : '回看方法' }}
+            </button>
+          </div>
+          <p class="solution-first">
+            <span>方法第一步</span>
+            <b>{{ method.steps[0]?.name }}：</b>{{ method.steps[0]?.text }}
+          </p>
+          <div v-if="showMethod" class="solution-method-body">
+            <div class="inline-part">
+              <h4>识别信号</h4>
+              <ul>
+                <li v-for="s in method.signal" :key="s">{{ s }}</li>
+              </ul>
+            </div>
+            <div class="inline-part">
+              <h4>固定步骤</h4>
+              <ol>
+                <li v-for="(s, si) in method.steps" :key="s.name">
+                  <span>{{ si + 1 }}</span>
+                  <p><b>{{ s.name }}：</b>{{ s.text }}</p>
+                </li>
+              </ol>
+            </div>
+            <div class="inline-part">
+              <h4>规则 / 公式</h4>
+              <ul>
+                <li v-for="r in method.rules" :key="r">{{ r }}</li>
+              </ul>
+            </div>
+            <div class="inline-part">
+              <h4>易错点</h4>
+              <ul>
+                <li v-for="t in method.traps" :key="t">{{ t }}</li>
+              </ul>
+            </div>
+            <button class="link-arrow" @click="openMethod">
+              看完整方法卡（含例题） <AppIcon name="right" :size="15" />
+            </button>
+          </div>
         </div>
         <h3 class="section-label">解析</h3>
         <p class="explain-text">{{ q.explain }}</p>

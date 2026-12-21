@@ -1,5 +1,5 @@
 /* 管综随身学 Service Worker：壳离线可用；导航网络优先，静态资源缓存优先 */
-const CACHE = 'guan-study-v2'
+const CACHE = 'guan-study-v3'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {

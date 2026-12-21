@@ -40,6 +40,45 @@ export interface WritingTask {
   reference: string[]
 }
 
+export interface MethodStep {
+  name: string
+  text: string
+}
+
+export interface MethodExample {
+  stem: string
+  steps: string[]
+  answer: string
+}
+
+export interface MethodCard {
+  id: string
+  subject: Subject
+  /** 问题求解 / 条件充分性判断 / 形式逻辑 / 论证推理 / 综合推理 */
+  group: string
+  title: string
+  /** 这张卡覆盖的题库题型（question.point），一道题只归一张主卡 */
+  covers: string[]
+  oneLine: string
+  signal: string[]
+  steps: MethodStep[]
+  rules: string[]
+  traps: string[]
+  example: MethodExample
+}
+
+export interface MethodSubjectInfo {
+  name: string
+  intro: string
+  principles: string[]
+}
+
+export interface MethodsData {
+  version: number
+  subjects: Record<Subject, MethodSubjectInfo>
+  methods: MethodCard[]
+}
+
 export interface WrongInfo {
   /** 0 = 刚错/刚蒙对，隔天第一次回访；连续答对后依次到 1、2、3，再对一次移出 */
   stage: number

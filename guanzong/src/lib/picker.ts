@@ -1,14 +1,16 @@
-import { questions, byId } from './content'
+import { questions, byId, methodById } from './content'
 import { state } from './store'
 import type { Question, Subject } from './types'
 import { shuffle } from './utils'
 
-export type SessionMode = 'today' | 'due' | 'wrong' | 'subject' | 'single'
+export type SessionMode = 'today' | 'due' | 'wrong' | 'subject' | 'single' | 'method'
 
 export interface SessionOptions {
   mode: SessionMode
   subject?: Subject
   qid?: string
+  /** mode === 'method' 时要练的方法卡 id */
+  methodId?: string
   count?: number
 }
 
@@ -52,8 +54,15 @@ export function buildQueue(opts: SessionOptions): Question[] {
       .slice(0, 20)
   }
 
-  if (opts.mode === 'subject') {
-    const pool = questions.filter((q) => q.subject === opts.subject)
+  if (opts.mode === 'subject' || opts.mode === 'method') {
+    let pool: Question[]
+    if (opts.mode === 'subject') {
+      pool = questions.filter((q) => q.subject === opts.subject)
+    } else {
+      const method = opts.methodId ? methodById.get(opts.methodId) : undefined
+      const covers = method?.covers ?? []
+      pool = questions.filter((q) => covers.includes(q.point))
+    }
     const count = opts.count ?? 10
     const unseen = shuffle(pool.filter((q) => !state.q[q.id]))
     const due = shuffle(pool.filter((q) => isDue(q, now)))

@@ -7,6 +7,8 @@ import { toast, showToast } from './lib/toast'
 import type { Theme } from './lib/types'
 import AppIcon from './components/AppIcon.vue'
 import HomeView from './views/HomeView.vue'
+import MethodsView from './views/MethodsView.vue'
+import MethodDetailView from './views/MethodDetailView.vue'
 import PracticeView from './views/PracticeView.vue'
 import PracticeSingle from './views/PracticeSingle.vue'
 import WrongView from './views/WrongView.vue'
@@ -17,6 +19,7 @@ import MeView from './views/MeView.vue'
 
 const tabs = [
   { key: 'home', label: '首页', icon: 'home', to: '/' },
+  { key: 'methods', label: '方法课', icon: 'book', to: '/methods' },
   { key: 'practice', label: '练习', icon: 'practice', to: '/practice' },
   { key: 'wrong', label: '错题本', icon: 'wrong', to: '/wrong' },
   { key: 'writing', label: '写作', icon: 'writing', to: '/writing' },
@@ -26,6 +29,7 @@ const tabs = [
 function isActive(tab: (typeof tabs)[number]) {
   const path = route.value.path
   if (tab.key === 'home') return path === '/'
+  if (tab.key === 'methods') return path === '/methods' || path.startsWith('/methods/')
   if (tab.key === 'writing') return path === '/writing' || path.startsWith('/write/')
   if (tab.key === 'wrong') return path === '/wrong' || path.startsWith('/wrong/')
   return path === `/${tab.key}` || path.startsWith(`/${tab.key}/`)
@@ -47,6 +51,13 @@ watch(
   () => state.settings.theme,
   (t) => applyTheme(t),
   { immediate: true },
+)
+
+// 换页（含方法课切换科目/进入卡片/进入练习）后回到页面顶部，避免沿用上一页的滚动位置
+watch(
+  () => route.value.fullPath,
+  () => window.scrollTo(0, 0),
+  { flush: 'post' },
 )
 
 let unwatchSystem: (() => void) | undefined
@@ -79,6 +90,8 @@ onBeforeUnmount(() => unwatchSystem?.())
 
       <main class="page" :key="route.fullPath">
         <HomeView v-if="route.path === '/'" />
+        <MethodsView v-else-if="route.path === '/methods'" />
+        <MethodDetailView v-else-if="route.path.startsWith('/methods/')" />
         <PracticeSingle v-else-if="route.path.startsWith('/practice/single/')" />
         <PracticeView v-else-if="route.path === '/practice'" />
         <WrongView v-else-if="route.path === '/wrong'" />

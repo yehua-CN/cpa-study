@@ -10,6 +10,7 @@ const read = (name) => JSON.parse(fs.readFileSync(path.join(contentDir, name), '
 const math = read('math.json')
 const logic = read('logic.json')
 const writing = read('writing.json')
+const methodData = read('methods.json')
 const all = [...math, ...logic]
 
 const errors = []
@@ -66,6 +67,72 @@ for (const t of writing) {
   if (!['论证有效性分析', '论说文'].includes(t.kind)) fail(`写作 ${t.id}: kind 非法`)
 }
 
+// 方法课：每道题必须且只能挂到一张方法卡，方法卡字段完整
+const methods = Array.isArray(methodData.methods) ? methodData.methods : []
+const byPoint = new Map(all.map((q) => [q.point, q]))
+const methodIds = new Set()
+const pointOwner = new Map()
+const methodGroups = {
+  math: ['问题求解', '条件充分性判断'],
+  logic: ['形式逻辑', '论证推理', '综合推理'],
+}
+
+if (!methods.length) fail('methods.json: methods 为空')
+for (const m of methods) {
+  const where = m.id || '(方法卡缺少 id)'
+  if (!m.id || methodIds.has(m.id)) fail(`${where}: id 缺失或重复`)
+  methodIds.add(m.id)
+  if (!['math', 'logic'].includes(m.subject)) fail(`${where}: subject 非法`)
+  if (!methodGroups[m.subject]?.includes(m.group)) fail(`${where}: group "${m.group}" 不属于 ${m.subject}`)
+  for (const key of ['title', 'oneLine', 'example.stem', 'example.answer']) {
+    const value = key.split('.').reduce((o, k) => o?.[k], m)
+    if (typeof value !== 'string' || !value.trim()) fail(`${where}: 缺少 ${key}`)
+  }
+  if (!Array.isArray(m.covers) || !m.covers.length) fail(`${where}: covers 不能为空`)
+  for (const point of m.covers ?? []) {
+    const q = byPoint.get(point)
+    if (!q) {
+      fail(`${where}: covers 里的题型 "${point}" 在题库中不存在`)
+      continue
+    }
+    if (q.subject !== m.subject) fail(`${where}: 题型 "${point}" 的科目不是 ${m.subject}`)
+    if (q.topic !== m.group) fail(`${where}: 题型 "${point}" 属于 ${q.topic}，不能放进 ${m.group}`)
+    if (pointOwner.has(point)) fail(`${where}: 题型 "${point}" 已被 ${pointOwner.get(point)} 覆盖，不能重复`)
+    pointOwner.set(point, m.id)
+  }
+  for (const key of ['signal', 'rules', 'traps']) {
+    if (!Array.isArray(m[key]) || !m[key].length || m[key].some((s) => typeof s !== 'string' || !s.trim()))
+      fail(`${where}: ${key} 至少一条且不能为空`)
+  }
+  if (!Array.isArray(m.steps) || m.steps.length < 3) fail(`${where}: steps 至少 3 步`)
+  for (const s of m.steps ?? []) {
+    if (!s?.name || !s?.text) fail(`${where}: steps 每步都要有 name 和 text`)
+  }
+  if (!Array.isArray(m.example?.steps) || m.example.steps.length < 2) fail(`${where}: example.steps 至少 2 步`)
+  if ((m.example?.steps ?? []).some((s) => typeof s !== 'string' || !s.trim())) fail(`${where}: example.steps 不能为空`)
+}
+for (const q of all) {
+  if (!pointOwner.has(q.point)) fail(`题库 ${q.id}: 题型 "${q.point}" 没有对应的方法卡`)
+}
+for (const subject of ['math', 'logic']) {
+  if (!methodData.subjects?.[subject]?.name || !methodData.subjects?.[subject]?.intro)
+    fail(`methods.json: 缺少 ${subject} 的科目介绍`)
+  const expected = subject === 'math' ? 15 : 8
+  const got = methods.filter((m) => m.subject === subject).length
+  if (got !== expected) fail(`${subject} 方法卡应为 ${expected} 张，当前 ${got}`)
+}
+const expectedGroupCounts = {
+  问题求解: 8,
+  条件充分性判断: 7,
+  形式逻辑: 3,
+  论证推理: 4,
+  综合推理: 1,
+}
+for (const [group, expected] of Object.entries(expectedGroupCounts)) {
+  const got = methods.filter((m) => m.group === group).length
+  if (got !== expected) fail(`方法卡分组 ${group} 应为 ${expected} 张，当前 ${got}`)
+}
+
 // 关键算式复核（和解析里的数字对应）
 const close = (a, b) => Math.abs(a - b) < 1e-9
 const checks = [
@@ -87,6 +154,7 @@ console.log('数学答案分布:', JSON.stringify(dist.math))
 console.log('逻辑答案分布:', JSON.stringify(dist.logic))
 console.log('数学题型:', math.reduce((acc, q) => ((acc[q.topic] = (acc[q.topic] ?? 0) + 1), acc), {}))
 console.log('逻辑题型:', logic.reduce((acc, q) => ((acc[q.topic] = (acc[q.topic] ?? 0) + 1), acc), {}))
+console.log(`方法课: 共 ${methods.length} 张（数学 ${methods.filter((m) => m.subject === 'math').length} + 逻辑 ${methods.filter((m) => m.subject === 'logic').length}），覆盖题型 ${pointOwner.size}/${all.length}`)
 if (errors.length) {
   console.error('\n发现 ' + errors.length + ' 个问题:')
   for (const e of errors) console.error(' - ' + e)
