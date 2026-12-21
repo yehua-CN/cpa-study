@@ -29,7 +29,11 @@
 
 ### 方式 A：已部署的线上地址（推荐）
 
-如果本仓库已启用 GitHub Pages，直接打开 Pages 地址即可。在手机浏览器里选择「添加到主屏幕」，之后可像 App 一样全屏打开；离线也可使用已缓存的应用壳与内容。
+**线上地址：<https://yehua-cn.github.io/cpa-study/guanzong/>**
+
+用手机浏览器直接打开即可（微信/QQ 内打开若受限，点右上角「在浏览器打开」）。在手机浏览器里选择「添加到主屏幕」，之后可像 App 一样从桌面全屏打开；首次加载后即使断网，也能打开首页、做题、看错题本和继续写作文。
+
+> 托管说明：当前线上版挂在已有 CPA 仓库 `yehua-CN/cpa-study` 的 `/guanzong/` 子路径下（v0.1 起步版，部署提交 `4c063d3`）。根仓库的 `.github/workflows/pages.yml` 在构建 CPA 应用后会自动构建并挂载本目录，所以以后往根仓库推 CPA 更新时不会把管综覆盖掉。以后若想让管综完全独立，可把 `guanzong/` 单独建仓库，用本目录自带的 `.github/workflows/pages.yml` 部署到根路径；应用使用相对路径与 hash 路由，无需改代码。
 
 ### 方式 B：电脑和手机同一 Wi-Fi 本地访问
 
@@ -47,7 +51,7 @@ npm run build     # 产物在 dist/
 npm run preview   # 本地预览生产包
 ```
 
-仓库附 `.github/workflows/pages.yml`：push 到 `main` 后由 GitHub Actions 构建并部署到 GitHub Pages。仓库 Settings → Pages 的 Source 需为 **GitHub Actions**。
+本目录附 `.github/workflows/pages.yml`：若把 `guanzong/` 作为独立仓库推送到 `main`，GitHub Actions 会构建并部署到该仓库的 GitHub Pages（Settings → Pages 的 Source 需为 **GitHub Actions**）。当前挂在 `cpa-study` 子路径时，由根仓库的 Pages 工作流一并构建。
 
 > Windows 提示：若终端里 `npm` 因路径空格或 esbuild 临时目录权限报错，可在项目根目录执行：
 > `$env:TMP="$PWD\.shots\tmp"; $env:TEMP=$env:TMP; node node_modules\vite\bin\vite.js build`
@@ -117,6 +121,7 @@ src/
 - `npm run check:content`：通过（数学 15 / 逻辑 15 / 写作 2；题型与答案范围合法；8 道数学关键算式复核通过）。
 - `npm run check`：通过（vue-tsc 无错误）。
 - 真实浏览器 E2E（无头 Chrome，390×844 移动视口）：**82 项检查全部通过**，覆盖首页 → 今晚 5 题（错+蒙、对+蒙、错+蒙、对、错）→ 结果回顾 → 错题本/错因/看解析/再做一遍推进到 3 天 → 写作输入/计时/自评/保存两版/同文防重复/刷新后草稿与版本恢复 → 导出备份/两步清空/导入恢复 → 深色主题 → Service Worker 离线打开首页与写作页，全程 0 条脚本错误。
+- 线上地址（GitHub Pages）另做冒烟验证：真实加载、Service Worker 生效、开始今晚 5 题并判分、9 项离线缓存、断网后首页与写作页均可打开，0 条脚本/资源错误。
 - 可访问性/体验：移动端 390px 无横向溢出；有 `aria-label`、`aria-current`、`role=status` 轻提示；底部导航、吸底按钮已避让安全区。
 
 ## 下一步（建议按顺序）
